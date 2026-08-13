@@ -1,0 +1,43 @@
+flowchart TB
+    subgraph CLIENT["👤 Client Layer"]
+        direction LR
+        C1["ลูกค้า<br/>Storefront"]
+        C2["พนักงาน / ผู้ดูแล<br/>Backoffice"]
+    end
+
+    subgraph CLOUD["☁️ AWS EC2 · Docker Compose"]
+        NGINX["Nginx<br/>Reverse Proxy · SSL / HTTPS"]
+
+        subgraph FEC["Frontend Container"]
+            FE["Next.js 15 · React · TypeScript · Tailwind<br/>: 3000"]
+        end
+
+        subgraph BEC["Backend Container — Fastify API : 4000"]
+            direction TB
+            SEC["Security Middleware<br/>Helmet · Rate Limit · CORS · Zod"]
+            RBAC["RBAC Guard<br/>customer → reseller → manager → superadmin"]
+            MOD["20 Modules (Layered)<br/>Routes → Controller → Service → Repository"]
+            SEC --> RBAC --> MOD
+        end
+    end
+
+    subgraph DATA["🗄️ Supabase (BaaS)"]
+        AUTH["Supabase Auth<br/>Bearer Token"]
+        PG[("PostgreSQL<br/>31 ตาราง")]
+    end
+
+    subgraph EXT["🔌 External Services"]
+        PP["PromptPay<br/>QR Payment"]
+        LINE["LINE Messaging API<br/>อ่านสลิป · แจ้งเตือน"]
+    end
+
+    C1 -->|HTTPS| NGINX
+    C2 -->|HTTPS| NGINX
+    NGINX -->|route /| FE
+    NGINX -->|route /api/v1| SEC
+    FE -->|REST JSON| SEC
+    MOD -->|supabase-js| PG
+    SEC -. verify token .-> AUTH
+    AUTH --- PG
+    MOD -. สร้าง QR / ตรวจชำระ .-> PP
+    MOD -. notify / อ่านสลิป .-> LINE
